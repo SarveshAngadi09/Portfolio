@@ -12,11 +12,11 @@ const projects = [
     statusLabel: "In Progress (MSc Thesis)",
   },
   {
-    title: "Vision-Conditioned Trajectory Generation with Flow Matching",
+    title: "GeoTRAM: Geometry-Aware Trajectory Modeling",
     description:
-      "Conditional and mean flow matching models for vision-conditioned robotic trajectory generation. Trained and evaluated on the PushT dataset, demonstrating smooth, multimodal trajectory distributions guided by visual observations.",
-    stack: ["PyTorch", "Flow Matching", "Robot Learning"],
-    github: "https://github.com/SarveshAngadi09/TrajectoryGenerationFlowmatching",
+      "WACV 2027 oral paper on few-shot action recognition. Models actions with evolving 2.5D trajectory states and local geometric interactions; with 32 tracked points, GeoTRAM outperforms 256-point Trokens on both Something-Something V2 benchmarks while using 89% fewer GFLOPs.",
+    stack: ["PyTorch", "Few-Shot Action Recognition", "Point Tracking", "2.5D Geometry"],
+    github: "https://github.com/MiaoMeow98/GeoTRAM",
     inProgress: false,
   },
   {
