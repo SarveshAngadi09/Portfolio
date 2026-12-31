@@ -11,6 +11,9 @@ const CAMERA_RING = 2.2
 const CAMERA_HEIGHT = 0.7
 const VIEW_DISTANCE = 7
 const PALETTE_STEPS = 24
+const SHAPE_HOLD = 3.2
+const SHAPE_MORPH = 2.2
+const INITIAL_ASSEMBLY = 2.2
 
 function sub(a: Vec3, b: Vec3): Vec3 {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -60,6 +63,22 @@ function buildScene() {
     ])
   }
 
+  const sphere: Vec3[] = []
+  const torus: Vec3[] = []
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5))
+  for (let i = 0; i < KNOT_POINTS; i++) {
+    const y = 1 - (2 * (i + 0.5)) / KNOT_POINTS
+    const radius = Math.sqrt(1 - y * y)
+    const angle = i * goldenAngle
+    sphere.push([1.4 * radius * Math.cos(angle), 1.4 * y, 1.4 * radius * Math.sin(angle)])
+
+    const u = angle
+    const v = angle * 0.618
+    const tube = 0.42
+    const ring = 0.95 + tube * Math.cos(v)
+    torus.push([ring * Math.cos(u), tube * Math.sin(v), ring * Math.sin(u)])
+  }
+
   // Sparse ground plane under the object.
   const ground: Vec3[] = []
   for (let i = 0; i < GROUND_POINTS; i++) {
@@ -102,7 +121,7 @@ function buildScene() {
     return { eye, corners, rays }
   })
 
-  return { knot, ground, start, delay, cameras }
+  return { knot, shapes: [knot, sphere, torus], ground, start, delay, cameras }
 }
 
 function readHsl(name: string): [number, number, number] {
@@ -133,6 +152,7 @@ export function ReconstructionCanvas({ className }: { className?: string }) {
     let lastX = 0
     let lastY = 0
     const projected = new Float32Array(3)
+    const shapePointBuffer: Vec3 = [0, 0, 0]
 
     let palette: string[] = []
     let lineColor = ""
@@ -212,6 +232,22 @@ export function ReconstructionCanvas({ className }: { className?: string }) {
     function draw(elapsed: number) {
       const w = canvas!.width / dpr
       const h = canvas!.height / dpr
+      const shapeClock = Number.isFinite(elapsed) ? Math.max(0, elapsed - INITIAL_ASSEMBLY) : 0
+      const shapeCycle = SHAPE_HOLD + SHAPE_MORPH
+      const shapeIndex = Math.floor(shapeClock / shapeCycle) % scene.shapes.length
+      const nextShapeIndex = (shapeIndex + 1) % scene.shapes.length
+      const shapeWindow = shapeClock % shapeCycle
+      const rawMorph = Math.max(0, Math.min(1, (shapeWindow - SHAPE_HOLD) / SHAPE_MORPH))
+      const morph = rawMorph * rawMorph * (3 - 2 * rawMorph)
+      function shapePoint(index: number): Vec3 {
+        const from = scene.shapes[shapeIndex][index]
+        const to = scene.shapes[nextShapeIndex][index]
+        shapePointBuffer[0] = from[0] + (to[0] - from[0]) * morph
+        shapePointBuffer[1] = from[1] + (to[1] - from[1]) * morph
+        shapePointBuffer[2] = from[2] + (to[2] - from[2]) * morph
+        return shapePointBuffer
+      }
+
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx!.clearRect(0, 0, w, h)
       ctx!.globalCompositeOperation = isDark ? "lighter" : "source-over"
@@ -226,8 +262,8 @@ export function ReconstructionCanvas({ className }: { className?: string }) {
       }
 
       // Camera frustums; one at a time "captures" and casts rays to the object.
-      const active = Math.floor(elapsed / 1.1) % CAMERAS
-      const assembled = Math.min(1, elapsed / 2.2)
+      const active = Number.isFinite(elapsed) ? Math.floor(elapsed / 1.1) % CAMERAS : -1
+      const assembled = Math.min(1, elapsed / INITIAL_ASSEMBLY)
       ctx!.lineWidth = 1
       scene.cameras.forEach((cam, i) => {
         const isActive = i === active && assembled >= 1
@@ -254,7 +290,7 @@ export function ReconstructionCanvas({ className }: { className?: string }) {
           ctx!.globalAlpha = 0.35 * Math.sin(phase * Math.PI)
           ctx!.beginPath()
           for (const idx of cam.rays) {
-            const target = project(scene.knot[idx])
+            const target = project(shapePoint(idx))
             ctx!.moveTo(ex, ey)
             ctx!.lineTo(target[0], target[1])
           }
@@ -264,7 +300,7 @@ export function ReconstructionCanvas({ className }: { className?: string }) {
 
       // Object point cloud, assembling from a scattered cloud on first load.
       for (let i = 0; i < scene.knot.length; i++) {
-        const target = scene.knot[i]
+        const target = shapePoint(i)
         let p = target
         const local = Math.min(1, Math.max(0, (elapsed - scene.delay[i]) / 1.5))
         if (local < 1) {
