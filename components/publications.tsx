@@ -8,8 +8,16 @@ const publications = [
     title: "Trusting MedSAM under Distribution Shift",
     authors: ["S. Angadi", "A. Briassouli"],
     short: "ACCV '26",
-    venue: "ACCV 2026 Workshop on Trustworthy Foundation Models in Imaging (TrustFMI)",
-    status: "Accepted · Oral",
+    venue:
+      "ACCV 2026 Workshop on Trustworthy Foundation Models in Medical Imaging (TrustFMI), pp. 40–49",
+    status: "Published · Oral",
+    links: [
+      {
+        label: "Paper",
+        href: "https://openaccess.thecvf.com/content/ACCV2026W/TrustFMI/html/Angadi_Trusting_MedSAM_under_Distribution_Shift_ACCVW_2026_paper.html",
+        icon: FileText,
+      },
+    ],
   },
   {
     title: "Geometry-Aware Trajectory State Modeling for Few-Shot Action Recognition",
